@@ -1,0 +1,127 @@
+import { test, expect } from "@playwright/test";
+import { evaluate } from "../src/game/score.ts";
+import { createCity, place } from "../src/game/board.ts";
+const format = (n) => n.toLocaleString("ja-JP");
+const signed = (n) => (n < 0n ? "" : "+") + format(n) + " pt";
+
+const first = place(createCity(4817), 4, "home");
+const single = evaluate(first.cells).total;
+const garden = evaluate(place(first, 5, "park").cells).total;
+const works = evaluate(place(first, 5, "factory").cells).total;
+
+async function open(page) {
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false", { timeout: 15000 });
+  await expect(page.locator("#world canvas")).toBeVisible();
+  await page.locator("#reset").click();
+  await page.locator("#map-id").fill("4817");
+  await page.getByRole("button", { name: "この番号で最初から" }).click();
+  await expect(page.locator("#number")).toHaveText("#4817");
+}
+
+async function cell(page, x, y) {
+  const box = await page.locator("#world canvas").boundingBox();
+  return [box.x + ((x + 0.5) * box.width) / 10, box.y + ((y + 0.5) * box.height) / 10];
+}
+
+test.beforeEach(({ page }) => {
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+});
+test.afterEach(async ({ page }) => {
+  await expect(page.locator(".s-error:visible")).toHaveCount(0);
+});
+
+test("pointer preview, terrain, replacement, undo, redo, bridge and removal", async ({ page }) => {
+  await open(page);
+  const score = page.locator("#score");
+  const left = page.locator("#left");
+  const click = async (x, y = 0) => page.mouse.click(...(await cell(page, x, y)));
+  await page.mouse.move(...(await cell(page, 4, 0)));
+  await expect(page.locator("#change")).toHaveText(signed(single));
+  await expect(left).toHaveText("80");
+  await click(4);
+  await expect(score).toHaveText(format(single));
+  await click(1);
+  await expect(page.locator("#hint")).toContainText("山");
+  await click(6);
+  await expect(page.locator("#hint")).toContainText("川");
+  await expect(left).toHaveText("79");
+  await page.locator('[data-tool="park"]').click();
+  await page.mouse.move(...(await cell(page, 5, 0)));
+  await expect(page.locator("#change")).toHaveText(signed(garden - single));
+  await click(5);
+  await expect(score).toHaveText(format(garden));
+  await page.keyboard.press("3");
+  await click(5);
+  await expect(score).toHaveText(format(works));
+  await expect(left).toHaveText("78");
+  await page.keyboard.press("Control+z");
+  await expect(score).toHaveText(format(garden));
+  await page.locator("#redo").click();
+  await expect(score).toHaveText(format(works));
+  await page.keyboard.press("6");
+  await click(6);
+  await expect(left).toHaveText("77");
+  await page.keyboard.press("0");
+  await click(6);
+  await expect(left).toHaveText("78");
+  await expect(score).toHaveText(format(works));
+  await page.reload();
+  await expect(score).toHaveText("30", { timeout: 15000 });
+  await expect(left).toHaveText("78");
+});
+
+test("keyboard and dialogs preserve the draft, seed and album independently", async ({ page }) => {
+  await open(page);
+  await page.locator(".simpludify").focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#left")).toHaveText("79");
+  await page.locator("#finish").click();
+  const title = "R 2000 <街>";
+  await page.locator("#city-name").pressSequentially(title);
+  await page.getByRole("button", { name: "アルバムに記録" }).click();
+  await page.keyboard.press("r");
+  await page.locator("#different").click();
+  await expect(page.locator("#left")).toHaveText("80");
+  await page.locator("#undo").click();
+  await expect(page.locator("#number")).toHaveText("#4817");
+  await page.locator("#redo").click();
+  await page.reload();
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false", { timeout: 15000 });
+  await page.locator("#album").click();
+  await expect(page.locator(".entry strong")).toHaveText(title);
+  await page.locator(".entry").click();
+  await expect(page.locator("#score")).toHaveText(format(single));
+  await expect(page.locator("#number")).toHaveText("#4817");
+  await page.locator("#undo").click();
+  await expect(page.locator("#left")).toHaveText("80");
+});
+
+test.describe("touch", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  });
+  test("first tap previews and a second tap on the same cell commits once", async ({ page }) => {
+    await open(page);
+    const tap = async (x) => page.touchscreen.tap(...(await cell(page, x, 0)));
+    await tap(4);
+    await expect(page.locator("#float")).toContainText("タップ");
+    await tap(5);
+    await expect(page.locator("#left")).toHaveText("80");
+    await tap(5);
+    await expect(page.locator("#left")).toHaveText("79");
+    await expect(page.locator("#score")).toHaveText(format(single));
+    await page.locator('[data-tool="park"]').tap();
+    await tap(4);
+    await tap(4);
+    await expect(page.locator("#score")).toHaveText(format(garden));
+    await expect(page.locator("#float")).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+});
