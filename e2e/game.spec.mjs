@@ -10,7 +10,7 @@ const garden = evaluate(place(first, 5, "park").cells).total;
 const works = evaluate(place(first, 5, "factory").cells).total;
 
 async function open(page) {
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.locator("main")).toHaveAttribute("aria-busy", "false", { timeout: 15000 });
   await expect(page.locator("#world canvas")).toBeVisible();
   await page.locator("#reset").click();
@@ -69,7 +69,7 @@ test("pointer preview, terrain, replacement, undo, redo, bridge and removal", as
   await expect(left).toHaveText("78");
   await expect(score).toHaveText(format(works));
   await page.reload();
-  await expect(score).toHaveText("30", { timeout: 15000 });
+  await expect(score).toHaveText(format(works), { timeout: 15000 });
   await expect(left).toHaveText("78");
 });
 

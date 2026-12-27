@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:4173";
+const basePath = "/Metructure/";
+const baseURL = "http://127.0.0.1:4173" + basePath;
 export default defineConfig({
   testDir: "e2e",
   timeout: 90_000,
@@ -14,7 +15,7 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+    command: `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --base ${basePath}`,
     url: baseURL,
   },
 });

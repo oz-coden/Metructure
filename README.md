@@ -2,6 +2,8 @@
 
 Metructure は、10×10 のマップに小さな街をつくるブラウザ向けパズルです。道路と地下鉄で離れた建物をつなぎ、配置を試しながら街を育てます。時間制限はありません。気に入った時点で、街に名前を付けてアルバムに残せます。
 
+[ブラウザで遊ぶ](https://github.oz-coden.com/Metructure/)
+
 ## 起動
 
 Node.js 24 以降、npm、WebGL が使えるブラウザを用意してください。
@@ -39,7 +41,7 @@ npm run dev
 
 ## 採点を調整する
 
-[採点表](src/game/balance.ts) の `activeRules` が、盤面、配置予告、ゲーム内の得点説明に共通の設定です。`initial` は倍率を維持し、住宅への工業隣接ペナルティを除いた初期設定です。`racket` は元の [Racket 版](https://github.com/oz-coden/metructure-with-racket-demo/blob/428cb7beaba85684a4921596f90e3b8ad2ba41d9/src/main.rkt) と同じく、住宅の隣にある工業1棟につき倍率適用前に15点を引きます。
+[採点表](src/game/balance.ts) の `activeRules` が、盤面、配置予告、ゲーム内の得点説明に共通の設定です。`initial` は倍率を維持し、住宅への工業隣接ペナルティを除いた初期設定です。`racket` は元の [Racket 版](https://github.com/oz-coden/Metructure/blob/428cb7beaba85684a4921596f90e3b8ad2ba41d9/src/main.rkt) と同じく、住宅の隣にある工業1棟につき倍率適用前に15点を引きます。
 
 初期設定を比較用に残しながら調整するには、同じファイルの末尾で `activeRules` の宣言を差し替えます。次の例では、住宅だけを基本7点、公園1つにつき4点加算、公園があれば合計を1回だけ3倍に変更します。
 
@@ -78,3 +80,11 @@ npm run preview
 ```
 
 `npm run build` は型検査を実行し、配布用の静的ファイルと依存パッケージのライセンス表示を `dist/` に出力します。ブラウザテストはこのビルドを使います。インストール済みの Chromium を使う場合は `CHROMIUM_PATH` に実行ファイルのパスを設定できます。
+
+## GitHub Pages
+
+[Pages ワークフロー](.github/workflows/pages.yml) は、`main` 向けのプルリクエストと `main` の更新時に、単体テスト、ビルド、Chromium での操作テストを実行します。公開は `main` で全テストが通ったときだけ行い、`dist/` のみを配信します。手動で再配信する場合は Actions で「Test and publish Metructure」を選び、`main` を指定して実行します。
+
+Pages の公開元は GitHub Actions を使います。Vite は相対パスでビルドし、ブラウザテストでは配信先と同じ `/Metructure/` にマウントして確認します。
+
+[Racket 版のソース](https://github.com/oz-coden/Metructure/tree/archive/racket-prototype) は `archive/racket-prototype` ブランチに保存しています。
