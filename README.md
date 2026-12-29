@@ -37,7 +37,7 @@ npm run dev
 
 ### 実績
 
-上部のトロフィーから実績の獲得状況を確認できます。[Play の実績と称号](https://play.oz-coden.com/awards/#metructure) にも同じブラウザで遊んだ結果が反映されます。
+右上のトロフィーから実績の獲得状況を確認できます。[Play の実績と称号](https://play.oz-coden.com/awards/#metructure) にも同じブラウザで遊んだ結果が反映されます。
 
 | 分類 | 件数 | 例 |
 | --- | ---: | --- |
