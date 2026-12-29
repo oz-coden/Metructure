@@ -3,7 +3,7 @@ import { activeRules } from "../game/balance.ts";
 import { labels, formula } from "./scoring.ts";
 import { evaluate } from "../game/score.ts";
 import { restore } from "../game/save.ts";
-import { readAlbum, record } from "../storage.ts";
+import { importCities, readAlbum, record } from "../storage.ts";
 import { format, get, notify } from "./ui.ts";
 import { icons } from "./sprites.ts";
 
@@ -41,7 +41,9 @@ function guide() {
       .join("")}</dl>
     <h3>キーボード</h3>
     <p>1〜7 で建物、0 で撤去を選択。マップにフォーカスして矢印キーで移動、Enter またはスペースで配置します。Ctrl / ⌘ + Z で取り消し、Shift を加えてやり直し。R でマップ設定を開きます。</p>
-    <p>作業中の街とアルバムはこのブラウザ内に保存されます。取り消し履歴はページを閉じるまで有効です。</p>`,
+    <p>作業中の街とアルバムはこのブラウザ内に保存されます。取り消し履歴はページを閉じるまで有効です。</p>
+    <h3>Simpludify での実装</h3>
+    <p><a href="https://github.com/oz-coden/Metructure" target="_blank" rel="noopener noreferrer">ソースコード</a>から、盤面の描画や<a href="https://github.com/oz-coden/Metructure/blob/main/src/game/balance.ts" target="_blank" rel="noopener noreferrer">得点の計算ルール</a>を確認できます。</p>`,
   );
 }
 
@@ -130,7 +132,41 @@ function album(replace: (city: City) => void) {
     }
   } catch {
     body.textContent = "アルバムを読み込めませんでした。ブラウザの保存設定を確認してください。";
+    return;
   }
+  const transfer = document.createElement("details");
+  transfer.innerHTML = `
+    <summary>旧サイトから街を引き継ぐ</summary>
+    <p>以前遊んだブラウザで<a href="https://github.oz-coden.com/metructure-save/" target="_blank" rel="noopener noreferrer">旧サイトの記録を保存</a>し、ここでファイルを選んでください。作業中の街もアルバムに追加します。今の街は変わりません。</p>
+    <input type="file" accept=".json,application/json" aria-label="旧サイトの記録を選ぶ">
+    <p role="status"></p>`;
+  body.append(transfer);
+  const file = transfer.querySelector("input")!;
+  file.onchange = async () => {
+    const selected = file.files?.[0];
+    if (!selected) return;
+    const status = transfer.querySelector("p[role=status]")!;
+    file.disabled = true;
+    try {
+      if (selected.size > 12 * 1024 * 1024) throw new Error("Backup too large");
+      const text = await selected.text();
+      if (!modal.open || !transfer.isConnected) return;
+      const added = importCities(JSON.parse(text));
+      if (added) {
+        album(replace);
+        get("#body > p").textContent =
+          "アルバムに" + added + "件追加しました。街を選ぶと続きを編集できます。";
+      } else {
+        status.textContent = "新たに追加できる街はありません。";
+      }
+    } catch {
+      status.textContent =
+        "読み込めませんでした。記録ファイルと保存先の空き容量を確認してください。";
+    } finally {
+      file.value = "";
+      file.disabled = false;
+    }
+  };
 }
 
 export function dialogs(current: () => City, replace: (city: City) => void) {
