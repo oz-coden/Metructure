@@ -5,7 +5,13 @@ import { icons } from "./sprites.ts";
 const lines = {
   help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .4-1 2m0 3h.01"/>',
   album: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18m4-13h4m-4 4h2"/>',
-  refresh: '<path d="M3 10a9 9 0 0 1 15.5-4.1L21 9m0-6v6h-6m6 5a9 9 0 0 1-15.5 4.1L3 15m0 6v-6h6"/>',
+  trophy:
+    '<path d="M6 3h12v5c0 5-3 8-6 8s-6-3-6-8zM6 5H2c0 5 2 7 5 7m11-7h4q0 7-5 7M12 16v5m-4 0h8"/>',
+  expand: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
+  shrink: '<path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>',
+  sliders:
+    '<path d="M3 6h8m6 0h4M3 12h3m6 0h9M3 18h10m6 0h2"/><circle cx="14" cy="6" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="16" cy="18" r="2.5"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
   star: '<path fill="#ffc651" stroke="#d59132" d="M12 2l3 6.4 7 1-5 4.9 1.2 7L12 18l-6.2 3.3 1.2-7-5-4.9 7-1Z"/>',
   stack: '<path d="M12 3L2 8l10 5 10-5Z M2 12l10 5 10-5M2 16l10 5 10-5"/>',
   flag: '<path d="M5 22V4q4-3 8-1t8 0v11q-4 2-8 0t-8 1"/>',
@@ -69,9 +75,10 @@ export function signed(value: bigint) {
 }
 
 let timer = 0;
-export function notify(message: string) {
+export function notify(message: string, trophy = false) {
   const notice = get("#notice");
-  notice.textContent = message;
+  get("#notice span").textContent = message;
+  get("#notice i").hidden = !trophy;
   notice.hidden = false;
   window.clearTimeout(timer);
   timer = window.setTimeout(() => {

@@ -1,4 +1,12 @@
-import { HAND_SIZE, SIDE, indexAt, onBoard, remaining, type City, type Tool } from "./game/board.ts";
+import {
+  HAND_SIZE,
+  SIDE,
+  indexAt,
+  onBoard,
+  remaining,
+  type City,
+  type Tool,
+} from "./game/board.ts";
 import { Session } from "./game/session.ts";
 import { preview, type Preview } from "./game/preview.ts";
 import { evaluate } from "./game/score.ts";
@@ -7,10 +15,19 @@ import { createWorld } from "./view/world.ts";
 import { dialogs, randomMap } from "./view/dialogs.ts";
 import { describe } from "./view/details.ts";
 import { byKey, format, get, initIcons, notify, palette } from "./view/ui.ts";
+import { trackAwards } from "./view/awards.ts";
+import { setupSettings, setupTransfer } from "./view/settings.ts";
+import { setupFullscreen } from "./view/fullscreen.ts";
 import "./style.css";
 
 async function start() {
   initIcons();
+  const abort = new AbortController();
+  const { signal } = abort;
+  let redraw: (() => void) | undefined;
+  const settings = setupSettings(signal, () => redraw?.());
+  const awards = trackAwards(signal, settings.state);
+  setupFullscreen(signal);
   let initial: City | undefined;
   let saveEnabled = true;
   try {
@@ -33,7 +50,7 @@ async function start() {
       show(at);
     },
     click(at, touch) {
-      if (touch && tapped !== at) {
+      if (touch && settings.state.confirmTap && tapped !== at) {
         show(at, true);
         return;
       }
@@ -45,13 +62,25 @@ async function start() {
     },
   });
 
+  const draw = () =>
+    world.draw(
+      game.city,
+      plan,
+      document.documentElement.dataset.theme === "dark",
+      settings.state.links,
+    );
+  redraw = () => {
+    draw();
+    if (plan) describe(tool, plan, tapped !== -1, false, settings.state.popup);
+  };
+
   function show(at: number, touch = false, keys = false) {
     cursor = at;
     tapped = touch ? at : -1;
     keyboard = keys;
     plan = onBoard(at) ? preview(game.city, score, at, tool) : undefined;
-    world.draw(game.city, plan);
-    describe(tool, plan, touch);
+    draw();
+    describe(tool, plan, touch, false, settings.state.popup);
     map.classList.toggle("blocked", !!plan?.reason && plan.reason !== "unchanged");
   }
 
@@ -75,9 +104,10 @@ async function start() {
   const undo = get<HTMLButtonElement>("#undo");
   const redo = get<HTMLButtonElement>("#redo");
 
-  function refresh() {
+  function refresh(initial = false) {
     const city = game.city;
     score = evaluate(city.cells);
+    awards.check(city, score, false, initial);
     const value = format(score.total);
     const output = get("#score");
     output.textContent = value;
@@ -92,20 +122,22 @@ async function start() {
     if (saveEnabled) {
       try {
         writeDraft(city);
+        return true;
       } catch {
         notify("自動保存できません。ブラウザの保存設定と空き容量を確認してください。");
       }
     }
+    return false;
   }
 
-  const controls = dialogs(
-    () => game.city,
-    (next) => {
-      game.replace(next);
-      tool = "home";
-      refresh();
-    },
-  );
+  const current = () => game.city;
+  const replace = (next: City) => {
+    game.replace(next);
+    tool = "home";
+    return refresh();
+  };
+  const controls = dialogs(current, replace, awards);
+  setupTransfer(current, replace, awards, settings);
   undo.onclick = () => {
     game.undo();
     refresh();
@@ -115,8 +147,6 @@ async function start() {
     refresh();
   };
 
-  const abort = new AbortController();
-  const { signal } = abort;
   const directions: Record<string, [number, number]> = {
     ArrowUp: [0, -1],
     ArrowDown: [0, 1],
@@ -126,7 +156,7 @@ async function start() {
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.isComposing || e.altKey || controls.isOpen()) return;
+      if (e.isComposing || e.altKey || document.querySelector("dialog[open]")) return;
       const key = e.key.toLowerCase();
       if (e.ctrlKey || e.metaKey) {
         if (key === "z" || key === "y") {
@@ -144,7 +174,9 @@ async function start() {
         if (step) {
           e.preventDefault();
           const at =
-            cursor < 0 ? 0 : indexAt((cursor % SIDE) + step[0], Math.floor(cursor / SIDE) + step[1]);
+            cursor < 0
+              ? 0
+              : indexAt((cursor % SIDE) + step[0], Math.floor(cursor / SIDE) + step[1]);
           show(at >= 0 ? at : cursor, false, true);
         } else if (key === "enter" || key === " ") {
           e.preventDefault();
@@ -174,7 +206,8 @@ async function start() {
     { signal },
   );
   if (import.meta.hot) import.meta.hot.dispose(dispose);
-  refresh();
+  refresh(true);
+  get("header").inert = false;
   get("#loading").hidden = true;
   get("main").setAttribute("aria-busy", "false");
 }

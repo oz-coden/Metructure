@@ -8,17 +8,27 @@
     <link rel="icon" href="./src/view/logo.svg" />
   </head>
   <body>
-    <header>
+    <header inert>
       <h1><img src="./src/view/logo.svg" width="46" height="44" alt="" />Metructure</h1>
-      <nav aria-label="メニュー">
-        <button id="album" aria-label="街のアルバム">
+      <nav aria-label="メインメニュー">
+        <button id="awards" title="実績" aria-label="実績">
+          <i data-icon="trophy"></i><span>実績</span><b id="award-count"></b>
+        </button>
+        <button id="album" title="街のアルバム" aria-label="街のアルバム">
           <i data-icon="album"></i><span>アルバム</span>
         </button>
-        <button id="guide" aria-label="遊び方"><i data-icon="help"></i><span>遊び方</span></button>
-        <button id="reset" aria-label="新しいマップ">
-          <i data-icon="refresh"></i><span>新しいマップ</span>
+        <button id="guide" title="遊び方" aria-label="遊び方">
+          <i data-icon="help"></i><span>遊び方</span>
         </button>
       </nav>
+      <div class="prefs">
+        <button id="fullscreen" aria-label="全画面表示" title="全画面表示" aria-pressed="false">
+          <i data-icon="expand"></i><i data-icon="shrink"></i>
+        </button>
+        <button id="settings" aria-label="設定" title="設定" aria-haspopup="dialog">
+          <i data-icon="sliders"></i>
+        </button>
+      </div>
     </header>
     <main aria-busy="true">
       <section class="map" aria-label="街のマップ">
@@ -28,8 +38,14 @@
           <div id="float" aria-hidden="true" hidden></div>
         </div>
         <div class="mapbar">
-          <button id="seed" title="マップの設定">
-            <i data-icon="map"></i><span>マップ</span><b id="number"></b>
+          <button
+            id="reset"
+            title="新しいマップ"
+            aria-label="新しいマップ"
+            aria-describedby="number"
+          >
+            <i data-icon="map"></i><b id="number"></b><span>マップ変更</span
+            ><i data-icon="chevron"></i>
           </button>
           <div class="history">
             <button id="undo" aria-label="元に戻す" title="元に戻す (Ctrl + Z)" disabled>
@@ -60,13 +76,80 @@
       </section>
       <button id="finish" class="primary"><i data-icon="flag"></i>街を完成させる</button>
     </main>
-    <div id="notice" role="status" hidden></div>
+    <div id="notice" role="status" hidden><i data-icon="trophy"></i><span></span></div>
     <dialog id="modal" aria-labelledby="heading">
       <div class="dialog-head">
         <h2 id="heading"></h2>
         <button id="close" aria-label="閉じる"><i data-icon="close"></i></button>
       </div>
       <div id="body"></div>
+    </dialog>
+    <dialog id="preferences" aria-labelledby="settings-title">
+      <div class="dialog-head">
+        <h2 id="settings-title">設定</h2>
+        <button id="close-settings" aria-label="閉じる"><i data-icon="close"></i></button>
+      </div>
+      <div id="settingsSwitch" role="group" aria-label="設定の種類">
+        <button id="viewPrefsTab" aria-controls="viewPrefs" aria-pressed="true">表示</button>
+        <button id="playPrefsTab" aria-controls="playPrefs" aria-pressed="false">操作</button>
+        <button id="dataPrefsTab" aria-controls="dataPrefs" aria-pressed="false">データ</button>
+      </div>
+      <div class="sheet-body">
+        <section id="viewPrefs" aria-labelledby="viewPrefsTab">
+          <label class="option"
+            >テーマ
+            <select id="theme" aria-label="表示テーマ">
+              <option value="auto">自動（端末に合わせる）</option>
+              <option value="light">ライト</option>
+              <option value="dark">ダーク</option>
+            </select>
+          </label>
+          <label class="option"
+            >つながる建物を強調する<input id="links" type="checkbox" checked
+          /></label>
+          <label class="option"
+            >マップ上に得点の変化を表示<input id="popup" type="checkbox" checked
+          /></label>
+          <label class="option"
+            >実績の獲得を通知<input id="alerts" type="checkbox" checked
+          /></label>
+        </section>
+        <section id="playPrefs" aria-labelledby="playPrefsTab" hidden>
+          <label class="option"
+            >タップで下見してから配置<input id="confirmTap" type="checkbox" checked
+          /></label>
+          <p>オンにすると、同じマスをもう一度タップしたときに配置が決まります。</p>
+          <h3>キーボード</h3>
+          <dl>
+            <dt>1 〜 7 / 0</dt>
+            <dd>手札を選ぶ / 撤去</dd>
+            <dt>矢印 / Enter</dt>
+            <dd>マスを移動 / 配置</dd>
+            <dt>Ctrl / ⌘ + Z</dt>
+            <dd>元に戻す</dd>
+            <dt>Ctrl / ⌘ + Shift + Z</dt>
+            <dd>やり直す</dd>
+            <dt>R</dt>
+            <dd>マップを変更</dd>
+          </dl>
+        </section>
+        <section id="dataPrefs" aria-labelledby="dataPrefsTab" hidden>
+          <h3>バックアップ</h3>
+          <p>編集中の街、アルバム、実績、設定をまとめて JSON ファイルで持ち運べます。</p>
+          <div class="transfer">
+            <button id="backupOut">バックアップを保存</button>
+            <button id="backupIn">ファイルから復元</button>
+            <input type="file" id="backupFile" accept=".json,application/json" hidden />
+          </div>
+          <p id="backupStatus" role="status"></p>
+          <button class="primary" id="restore" hidden>復元する</button>
+          <details>
+            <summary>使用ライブラリ</summary>
+            <pre id="licenses"></pre>
+          </details>
+        </section>
+        <p id="prefStatus" role="status"></p>
+      </div>
     </dialog>
     <noscript>遊ぶには JavaScript が必要です。</noscript>
     <script type="module" src="./src/main.ts"></script>

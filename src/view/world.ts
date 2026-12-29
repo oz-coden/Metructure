@@ -17,7 +17,7 @@ import {
 } from "@simpludify/web";
 import { adjacent, indexAt, indices, SIDE, type City } from "../game/board.ts";
 import type { Preview } from "../game/preview.ts";
-import { feature, ground, icons, markers, sheet } from "./sprites.ts";
+import { feature, ground, icons, markers, nightMarkers, sheet } from "./sprites.ts";
 
 const TILE = 100;
 const size = SIDE * TILE;
@@ -79,12 +79,14 @@ function layer(scene: SceneContext, zIndex: number) {
   }).place(scene.scene);
 }
 
-function marker(i: number, plan?: Preview) {
+function marker(i: number, plan: Preview | undefined, dark: boolean, links: boolean) {
   if (!plan) return;
+  const colors = dark ? nightMarkers : markers;
   if (i === plan.at) {
-    return plan.reason && plan.reason !== "unchanged" ? markers.blocked : markers.hover;
+    return plan.reason && plan.reason !== "unchanged" ? colors.blocked : colors.hover;
   }
-  if (plan.connected.has(i)) return adjacent[plan.at]!.includes(i) ? markers.link : markers.remote;
+  if (links && plan.connected.has(i))
+    return adjacent[plan.at]!.includes(i) ? colors.link : colors.remote;
 }
 
 function makeBoard(scene: SceneContext, controls: Controls) {
@@ -107,29 +109,31 @@ function makeBoard(scene: SceneContext, controls: Controls) {
   );
 
   let lastLand: City["land"] | undefined;
-  return (city: City, plan?: Preview) => {
+  let lastDark: boolean | undefined;
+  return (city: City, plan: Preview | undefined, dark: boolean, links: boolean) => {
     const draft = plan?.next ?? city;
     const previewAt = plan && draft !== city ? plan.at : -1;
     image.visible = previewAt >= 0;
     for (const i of indices) {
       const x = i % SIDE;
       const y = Math.floor(i / SIDE);
-      if (lastLand !== city.land) terrain.set(x, y, ground(city, i));
-      highlights.set(x, y, marker(i, plan) ?? null);
+      if (lastLand !== city.land || lastDark !== dark) terrain.set(x, y, ground(city, i, dark));
+      highlights.set(x, y, marker(i, plan, dark, links) ?? null);
       if (i === previewAt) {
         const center = terrain.tileToWorld(x, y, { center: true });
         position.x = center.x;
         position.y = center.y;
         const removing = !draft.cells[i];
-        image.source = sheet.get(feature(removing ? city : draft, i)!);
+        image.source = sheet.get(feature(removing ? city : draft, i, dark)!);
         image.opacity = removing ? 0.25 : 0.65;
         objects.set(x, y, null);
       } else {
         // A preview can also change the shape of adjacent roads and bridges.
-        objects.set(x, y, feature(draft, i) ?? null);
+        objects.set(x, y, feature(draft, i, dark) ?? null);
       }
     }
     lastLand = city.land;
+    lastDark = dark;
   };
 }
 
@@ -165,8 +169,8 @@ export async function createWorld(parent: HTMLElement, controls: Controls) {
   }
   return {
     surface,
-    draw(city: City, plan?: Preview) {
-      updateBoard(city, plan);
+    draw(city: City, plan: Preview | undefined, dark: boolean, links: boolean) {
+      updateBoard(city, plan, dark, links);
       // The palette, history and album can change the board outside the game surface.
       game.requestRender();
     },

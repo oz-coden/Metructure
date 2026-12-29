@@ -176,53 +176,80 @@ export const icons = {
   road: road(5, false),
   remove: sprite(remove),
 };
+// Windows are drawn on the buildings so terrain can darken without dimming the lights.
+const nightIcons = {
+  ...icons,
+  home: sprite(
+    home +
+      `<circle cx="36" cy="45" r="4.5" fill="#ffdc72"/><path d="M61 59L73 57V69L61 71Z" fill="#ffcc5f"/>
+  <path d="M67 57V70M61 65L72 63" stroke="#fffbd4" stroke-width="2"/>`,
+  ),
+  office: sprite(
+    office +
+      windows(31, 26, 2, 4, "#ffdb72") +
+      '<path d="M54 54H72M54 72H72" stroke="#ffdc80" stroke-width="4"/>',
+  ),
+  shop: sprite(shop + '<path fill="#ffda7e" d="M22 55H44V69H22ZM55 55H65V71H55Z"/>'),
+  factory: sprite(
+    factory + '<path fill="#ffdb79" d="M18 57H27V66H18ZM43 57H54V66H43ZM56 57H67V66H56Z"/>',
+  ),
+};
 const peaks = sprite(mountain);
 const roads = Array.from({ length: 32 }, (_, i) => road(i & 15, i >= 16));
 
-export function feature(city: City, i: number): string | undefined {
+export function feature(city: City, i: number, dark: boolean): string | undefined {
   if (city.land[i] === "mountain") return peaks;
   const type = city.cells[i];
   if (type === "road") {
     return roads[mask(i, (n) => city.cells[n] === "road") + (city.land[i] === "river" ? 16 : 0)];
   }
-  return type ? icons[type] : undefined;
+  return type ? (dark ? nightIcons : icons)[type] : undefined;
 }
 
-function grass(variant: number) {
-  const color = ["#bada8d", "#bfdf94", "#b9dd91", "#c3e397", "#bfe196"][variant % 5];
+function grass(variant: number, dark: boolean) {
+  const color = dark
+    ? ["#295650", "#305d55", "#2e5b52", "#345f55", "#2d5955"][variant % 5]
+    : ["#bada8d", "#bfdf94", "#b9dd91", "#c3e397", "#bfe196"][variant % 5];
   const tuft =
     '<path d="M-6 -3L-2 2M1 1L3 -6M5 2L8 -1" stroke="#79b561" stroke-width="3" opacity=".56"/>';
   const flowers =
     '<circle r="4.5" fill="#fffbea"/><circle r="2.1" fill="#ffbb4c"/><circle cx="8" cy="8" r="3" fill="#fff4ae"/>';
   return sprite(`<rect width="100" height="100" fill="${color}"/>
-    <path d="M1 1H99M1 1V99" stroke="#e3f5b7" stroke-width="2" opacity=".7"/>
-    <path d="M1 99H99V1" fill="none" stroke="#7bb66c" stroke-width="2" opacity=".58"/>
+    <path d="M1 1H99M1 1V99" stroke="${dark ? "#568776" : "#e3f5b7"}" stroke-width="2" opacity=".7"/>
+    <path d="M1 99H99V1" fill="none" stroke="${dark ? "#153e42" : "#7bb66c"}" stroke-width="2" opacity=".58"/>
     <g transform="translate(${14 + ((variant * 31) % 71)} ${17 + ((variant * 17) % 64)})">${variant % 7 === 1 ? flowers : tuft}</g>
     <g transform="translate(${17 + ((variant * 11) % 60)} ${80 - ((variant * 9) % 37)}) scale(.64)">${variant % 3 ? "" : tuft}</g>
-    <path d="M${14 + ((variant * 27) % 65)} ${60 + ((variant * 43) % 31)}h4m7 -5h2" stroke="#f6ffce" opacity=".65" stroke-width="3"/>`);
+    <path d="M${14 + ((variant * 27) % 65)} ${60 + ((variant * 43) % 31)}h4m7 -5h2" stroke="${dark ? "#79a598" : "#f6ffce"}" opacity=".65" stroke-width="3"/>`);
 }
 
-function river(bits: number) {
+function river(bits: number, dark: boolean) {
   const bank = dirs
     .map((_, k) =>
       bits & (1 << k)
         ? ""
         : `<g transform="rotate(${k * 90} 50 50)">
-      <path d="M0 0H100V8Q76 16 51 11T0 9Z" fill="#499eb8"/>
-      <path d="M0 0H100V6Q76 12 51 8T0 6Z" fill="#f7df9c"/>
-      <path d="M0 0H100V2Q76 7 51 4T0 2Z" fill="#83ba63"/>
+      <path d="M0 0H100V8Q76 16 51 11T0 9Z" fill="${dark ? "#194867" : "#499eb8"}"/>
+      <path d="M0 0H100V6Q76 12 51 8T0 6Z" fill="${dark ? "#749d9c" : "#f7df9c"}"/>
+      <path d="M0 0H100V2Q76 7 51 4T0 2Z" fill="${dark ? "#367063" : "#83ba63"}"/>
      </g>`,
     )
     .join("");
-  return sprite(`<rect width="100" height="100" fill="#63c7df"/>
-    <path d="M0 53Q24 44 51 53T100 53V100H0Z" fill="#52b8d5" opacity=".48"/>
-    ${bank}<path d="M16 37q6 3 12 0t12 0m16 26q6 3 12 0t12 0M42 77h7M63 27h4" fill="none" stroke="#ccf7f4" stroke-width="3.5"/>
+  return sprite(`<rect width="100" height="100" fill="${dark ? "#24628b" : "#63c7df"}"/>
+    <path d="M0 53Q24 44 51 53T100 53V100H0Z" fill="${dark ? "#21517b" : "#52b8d5"}" opacity=".48"/>
+    ${bank}<path d="M16 37q6 3 12 0t12 0m16 26q6 3 12 0t12 0M42 77h7M63 27h4" fill="none" stroke="${dark ? "#79bcdc" : "#ccf7f4"}" stroke-width="3.5"/>
     <rect x="1" y="1" width="98" height="98" stroke="#2c929d" opacity=".26" stroke-width="2" fill="none"/>`);
 }
 
-const lawns = Array.from({ length: 19 }, (_, i) => grass(i));
-const water = Array.from({ length: 16 }, (_, i) => river(i));
-export function ground(city: City, i: number) {
+function landscape(dark: boolean) {
+  return {
+    lawns: Array.from({ length: 19 }, (_, i) => grass(i, dark)),
+    water: Array.from({ length: 16 }, (_, i) => river(i, dark)),
+  };
+}
+const day = landscape(false);
+const night = landscape(true);
+export function ground(city: City, i: number, dark: boolean) {
+  const { lawns, water } = dark ? night : day;
   return city.land[i] === "river"
     ? water[mask(i, (n) => city.land[n] === "river")]!
     : lawns[(city.seed + i * 31 + i * i * 7) % lawns.length]!;
@@ -239,6 +266,13 @@ export const markers = {
   blocked: border("#b04c30", 0.18),
   link: border("#fff8be", 0.1),
   remote: border("#8646b5", 0.08, true),
+};
+
+export const nightMarkers = {
+  ...markers,
+  hover: border("#abfbd3", 0.15),
+  blocked: border("#ff957c", 0.2),
+  remote: border("#d4b8ff", 0.11, true),
 };
 
 // Keep the whole board on one texture. All layers start on this sheet, so
