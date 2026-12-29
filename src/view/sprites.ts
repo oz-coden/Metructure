@@ -243,7 +243,7 @@ export const markers = {
 
 // Keep the whole board on one texture. All layers start on this sheet, so
 // changing a frame at hover time never waits for an image decode.
-function makeFrames() {
+function makeSheet() {
   const columns = Math.ceil(Math.sqrt(art.size));
   const tiles = [...art.values()].map((body, index) => {
     const x = (index % columns) * 100;
@@ -255,7 +255,8 @@ function makeFrames() {
   const sheetSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels}" height="${pixels}"
     viewBox="0 0 ${columns * 100} ${columns * 100}" stroke-linejoin="round" stroke-linecap="round">${tiles.join("")}</svg>`;
   const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(sheetSvg);
-  const sheet = SpriteSheet.grid(url, { frameWidth: cell, frameHeight: cell });
-  return new Map([...art.keys()].map((key, i) => [key, sheet.get(i)]));
+  // DOM icons and Tilemap cells refer to the same artwork by its URL.
+  const names = Object.fromEntries([...art.keys()].map((key, i) => [key, i]));
+  return SpriteSheet.grid(url, { frameWidth: cell, frameHeight: cell, names });
 }
-export const frames = makeFrames();
+export const sheet = makeSheet();

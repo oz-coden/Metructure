@@ -2,19 +2,22 @@ import {
   Actor,
   Aspect,
   Game,
+  Grid,
   PointerCancel,
   PointerClick,
   PointerDown,
   PointerMove,
   PointerUp,
   Renderable,
+  RenderMode,
+  Tilemap,
   Transform,
   type PointerInfo,
   type SceneContext,
 } from "@simpludify/web";
 import { adjacent, indexAt, indices, SIDE, type City } from "../game/board.ts";
 import type { Preview } from "../game/preview.ts";
-import { feature, frames, ground, icons, markers } from "./sprites.ts";
+import { feature, ground, icons, markers, sheet } from "./sprites.ts";
 
 const TILE = 100;
 const size = SIDE * TILE;
@@ -24,12 +27,12 @@ interface Controls {
   leave: () => void;
 }
 
-function cellAt({ world, inside }: PointerInfo) {
-  if (!inside) return -1;
-  return indexAt(Math.floor(world.x / TILE), Math.floor(world.y / TILE));
-}
-
-function connect(scene: SceneContext, controls: Controls) {
+function connect(scene: SceneContext, controls: Controls, terrain: Tilemap<string>) {
+  function cellAt({ world, inside }: PointerInfo) {
+    if (!inside) return -1;
+    const tile = terrain.worldToTile(world.x, world.y);
+    return tile ? indexAt(tile.x, tile.y) : -1;
+  }
   const { events } = scene.pointer;
   const starts = new Map<number, number>();
   events.on(
@@ -67,28 +70,13 @@ function connect(scene: SceneContext, controls: Controls) {
 }
 
 function layer(scene: SceneContext, zIndex: number) {
-  return indices.map((i) => {
-    const actor = scene.add(new Actor({ id: `cell-${i}-layer-${zIndex}` }));
-    actor.add(
-      new Transform({ x: ((i % SIDE) + 0.5) * TILE, y: (Math.floor(i / SIDE) + 0.5) * TILE }),
-    );
-    return actor.add(
-      new Renderable({
-        width: TILE,
-        height: TILE,
-        source: frames.get(icons.home)!,
-        zIndex,
-        visible: false,
-      }),
-    );
-  });
-}
-
-function paint(view: Renderable, url?: string, opacity = 1) {
-  view.visible = !!url;
-  if (!url) return;
-  view.source = frames.get(url)!;
-  view.opacity = opacity;
+  return new Tilemap({
+    sheet,
+    tiles: new Grid(SIDE, SIDE, null),
+    tileWidth: TILE,
+    tileHeight: TILE,
+    zIndex,
+  }).place(scene.scene);
 }
 
 function marker(i: number, plan?: Preview) {
@@ -99,56 +87,55 @@ function marker(i: number, plan?: Preview) {
   if (plan.connected.has(i)) return adjacent[plan.at]!.includes(i) ? markers.link : markers.remote;
 }
 
-function makeBoard(scene: SceneContext) {
+function makeBoard(scene: SceneContext, controls: Controls) {
   const terrain = layer(scene, 0);
   const objects = layer(scene, 1);
-  const highlights = layer(scene, 2);
+  const highlights = layer(scene, 3);
+  connect(scene, controls, terrain);
+
+  // Only the tile being placed or removed needs independent opacity.
+  const ghost = scene.add(new Actor({ id: "preview" }));
+  const position = ghost.add(new Transform());
+  const image = ghost.add(
+    new Renderable({
+      width: TILE,
+      height: TILE,
+      source: sheet.get(icons.home),
+      zIndex: 2,
+      visible: false,
+    }),
+  );
+
   let lastLand: City["land"] | undefined;
   return (city: City, plan?: Preview) => {
     const draft = plan?.next ?? city;
+    const previewAt = plan && draft !== city ? plan.at : -1;
+    image.visible = previewAt >= 0;
     for (const i of indices) {
-      if (lastLand !== city.land) paint(terrain[i]!, ground(city, i));
-      const ghost = plan?.at === i && draft !== city;
-      const image = ghost && !draft.cells[i] ? feature(city, i) : feature(draft, i);
-      paint(objects[i]!, image, ghost ? (draft.cells[i] ? 0.65 : 0.25) : 1);
-      paint(highlights[i]!, marker(i, plan));
+      const x = i % SIDE;
+      const y = Math.floor(i / SIDE);
+      if (lastLand !== city.land) terrain.set(x, y, ground(city, i));
+      highlights.set(x, y, marker(i, plan) ?? null);
+      if (i === previewAt) {
+        const center = terrain.tileToWorld(x, y, { center: true });
+        position.x = center.x;
+        position.y = center.y;
+        const removing = !draft.cells[i];
+        image.source = sheet.get(feature(removing ? city : draft, i)!);
+        image.opacity = removing ? 0.25 : 0.65;
+        objects.set(x, y, null);
+      } else {
+        // A preview can also change the shape of adjacent roads and bridges.
+        objects.set(x, y, feature(draft, i) ?? null);
+      }
     }
     lastLand = city.land;
   };
 }
 
-// No simulation advances between edits. Coalesce changes into the next
-// Simpludify frame instead of redrawing the same 100 cells on every vsync.
-function boardClock() {
-  let pending: number | undefined;
-  let tick: ((time: number) => void) | undefined;
-  const invalidate = () => {
-    if (pending !== undefined || !tick) return;
-    pending = requestAnimationFrame((time) => {
-      pending = undefined;
-      const run = tick;
-      tick = undefined;
-      run?.(time);
-    });
-  };
-  return {
-    invalidate,
-    request(callback: (time: number) => void) {
-      tick = callback;
-      return 1; // GameClock owns a single outstanding request.
-    },
-    cancel() {
-      if (pending !== undefined) cancelAnimationFrame(pending);
-      tick = undefined;
-      pending = undefined;
-    },
-  };
-}
-
 export async function createWorld(parent: HTMLElement, controls: Controls) {
-  const clock = boardClock();
   const game = new Game<"map">({
-    frames: clock,
+    renderMode: RenderMode.OnDemand,
     parent,
     aspect: Aspect.Fit,
     resolution: { width: size, height: size },
@@ -161,14 +148,8 @@ export async function createWorld(parent: HTMLElement, controls: Controls) {
   surface.setAttribute("aria-describedby", "details");
   let draw!: ReturnType<typeof makeBoard>;
   game.scene("map", (scene) => {
-    const render = makeBoard(scene);
-    draw = (city, plan) => {
-      render(city, plan);
-      clock.invalidate();
-    };
-    document.addEventListener("visibilitychange", clock.invalidate, { signal: scene.signal });
-    window.addEventListener("pageshow", clock.invalidate, { signal: scene.signal });
-    connect(scene, controls);
+    draw = makeBoard(scene, controls);
+    window.addEventListener("pageshow", () => game.requestRender(), { signal: scene.signal });
     surface.addEventListener(
       "pointerleave",
       (e) => {

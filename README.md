@@ -67,8 +67,8 @@ export const activeRules: RuleSet = {
 
 ## 実装と検証
 
-- [ゲームルール](src/game/) は DOM や WebGL に依存しません。マップと手札には Simpludify の独立した乱数ストリームを、操作履歴には SnapshotHistory を使います。
-- [盤面](src/view/world.ts) は Simpludify の Game、Scene、Actor、Renderable、SpriteSheet、ポインター入力で構成します。操作時に描画をまとめ、静止中は連続描画を行いません。
+- ブラウザ版は [Simpludify 0.11.0](https://github.com/oz-coden/Simpludify/tree/v0.11.0) の `@simpludify/web` を使います。[ゲームルール](src/game/) は DOM や WebGL に依存せず、地形と手札の乱数には `@simpludify/random`、操作履歴には `@simpludify/history` を直接使います。
+- [盤面](src/view/world.ts) は地形・建物・強調表示を 3 枚の `Tilemap` に分け、配置・撤去の予告だけを半透明の `Renderable` で重ねます。マスの選択と予告の位置は地形と同じ座標変換を使います。`RenderMode.OnDemand` により、入力の受付を続けながら静止中の再描画を省きます。
 - [保存処理](src/storage.ts) はマップ番号と配置を読み込み、地形と手札の制約を検査します。地形生成や手札のアルゴリズムを変更する場合は保存形式のバージョンと移行方法も見直してください。
 
 ```sh

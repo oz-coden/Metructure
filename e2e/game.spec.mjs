@@ -100,6 +100,28 @@ test("keyboard and dialogs preserve the draft, seed and album independently", as
   await expect(page.locator("#left")).toHaveText("80");
 });
 
+test("resizing preserves corner picking and dragging across cells does not place a tile", async ({ page }) => {
+  await open(page);
+  await page.setViewportSize({ width: 900, height: 720 });
+  await page.locator("#world canvas").scrollIntoViewIfNeeded();
+  for (const [x, y, position] of [
+    [9, 0, /^J1\s/],
+    [0, 9, /^A10\s/],
+    [0, 0, /^A1\s/],
+  ]) {
+    await page.mouse.move(...(await cell(page, x, y)));
+    await expect(page.locator("#subject")).toHaveText(position);
+  }
+  await page.mouse.down();
+  await page.mouse.move(...(await cell(page, 9, 9)));
+  await page.mouse.up();
+  await expect(page.locator("#left")).toHaveText("80");
+  await page.mouse.click(...(await cell(page, 9, 9)));
+  await expect(page.locator("#subject")).toHaveText(/^J10\s/);
+  await expect(page.locator("#left")).toHaveText("79");
+  await expect(page.locator("#score")).toHaveText(format(single));
+});
+
 test.describe("touch", () => {
   test.use({
     viewport: { width: 390, height: 844 },
