@@ -170,11 +170,23 @@ nav button,
   color: light-dark(#9a6314, #f5c66a);
 }
 #award-count {
-  color: var(--muted);
-  font:
-    600 12px/1.5 system-ui,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
+  display: none;
+}
+@media (min-width: 937px) and (min-height: 580px) {
+  #awards {
+    width: auto;
+    padding-inline: 12px;
+  }
+  #award-count {
+    display: inline;
+    min-width: 6ch;
+    white-space: nowrap;
+    color: var(--muted);
+    font:
+      600 12px/1.5 system-ui,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
 }
 #notice i {
   color: #ffd36b;
@@ -918,8 +930,7 @@ dialog a {
     min-height: 40px;
     padding: 4px;
   }
-  nav span,
-  #award-count {
+  nav span {
     display: none;
   }
   main {
@@ -1125,9 +1136,6 @@ dialog a {
   nav button {
     padding-inline: 8px;
   }
-  #award-count {
-    display: none;
-  }
   h1 {
     font-size: 28px;
   }
@@ -1257,7 +1265,6 @@ dialog a {
     display: inline;
     font-size: 12px;
   }
-  #award-count,
   .tile kbd {
     display: none;
   }

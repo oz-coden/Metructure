@@ -159,6 +159,10 @@ test.describe("touch", () => {
   });
   test("first tap previews and a second tap on the same cell commits once", async ({ page }) => {
     await open(page);
+    await expect(page.locator("#award-count")).toBeHidden();
+    await page.getByRole("button", { name: "実績 0 / 19 獲得" }).tap();
+    await expect(page.locator("#award-list li")).toHaveCount(19);
+    await page.locator("#close").tap();
     const tap = async (x) => page.touchscreen.tap(...(await cell(page, x, 0)));
     await tap(4);
     await expect(page.locator("#float")).toContainText("タップ");
@@ -181,6 +185,8 @@ test("awards ignore previews, survive undo and reload, and recognize an existing
 }) => {
   await open(page);
   const count = page.locator("#award-count");
+  await expect(page.locator(".prefs > #awards + #fullscreen + #settings")).toBeVisible();
+  await expect(count).toBeVisible();
   await page.mouse.move(...(await cell(page, 4, 0)));
   await expect(count).toHaveText("0 / 19");
   await page.mouse.click(...(await cell(page, 4, 0)));

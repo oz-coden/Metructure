@@ -11,9 +11,6 @@
     <header inert>
       <h1><img src="./src/view/logo.svg" width="46" height="44" alt="" />Metructure</h1>
       <nav aria-label="メインメニュー">
-        <button id="awards" title="実績" aria-label="実績">
-          <i data-icon="trophy"></i><span>実績</span><b id="award-count"></b>
-        </button>
         <button id="album" title="街のアルバム" aria-label="街のアルバム">
           <i data-icon="album"></i><span>アルバム</span>
         </button>
@@ -22,6 +19,9 @@
         </button>
       </nav>
       <div class="prefs">
+        <button id="awards" title="実績" aria-label="実績" aria-haspopup="dialog">
+          <i data-icon="trophy"></i><b id="award-count"></b>
+        </button>
         <button id="fullscreen" aria-label="全画面表示" title="全画面表示" aria-pressed="false">
           <i data-icon="expand"></i><i data-icon="shrink"></i>
         </button>
