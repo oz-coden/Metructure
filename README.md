@@ -67,8 +67,9 @@ export const activeRules: RuleSet = {
 
 ## 実装と検証
 
-- ブラウザ版は [Simpludify 0.11.0](https://github.com/oz-coden/Simpludify/tree/v0.11.0) の `@simpludify/web` を使います。[ゲームルール](src/game/) は DOM や WebGL に依存せず、地形と手札の乱数には `@simpludify/random`、操作履歴には `@simpludify/history` を直接使います。
-- [盤面](src/view/world.ts) は地形・建物・強調表示を 3 枚の `Tilemap` に分け、配置・撤去の予告だけを半透明の `Renderable` で重ねます。マスの選択と予告の位置は地形と同じ座標変換を使います。`RenderMode.OnDemand` により、入力の受付を続けながら静止中の再描画を省きます。
+- ブラウザ版は [Simpludify 0.11.1](https://github.com/oz-coden/Simpludify/tree/v0.11.1) の `@simpludify/web` を使います。[ゲームルール](src/game/) は DOM や WebGL に依存せず、地形と手札の乱数には `@simpludify/random`、操作履歴には `@simpludify/history` を直接使います。
+- [盤面](src/view/world.ts) は地形・建物・強調表示を 3 枚の `Tilemap` に分け、配置・撤去の予告だけを半透明の `Renderable` で重ねます。マスの選択と予告の位置は地形と同じ座標変換を使います。
+- `RenderMode.EventDriven` を使い、操作を待つ間はゲームの更新ループを止めます。手札の選択、取り消し、アルバムの読み込みなど盤面の外からの操作も反映できるよう、盤面を変更したら `game.requestRender()` で再描画を要求します。
 - [保存処理](src/storage.ts) はマップ番号と配置を読み込み、地形と手札の制約を検査します。地形生成や手札のアルゴリズムを変更する場合は保存形式のバージョンと移行方法も見直してください。
 
 ```sh
