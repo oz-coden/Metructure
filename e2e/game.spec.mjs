@@ -73,6 +73,32 @@ test("pointer preview, terrain, replacement, undo, redo, bridge and removal", as
   await expect(left).toHaveText("78");
 });
 
+test("history buttons repaint a compact board without further map input", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await open(page);
+  const canvas = page.locator("#world canvas");
+  const bounds = await page.locator("#world").boundingBox();
+  const board = await canvas.boundingBox();
+  expect(board.width).toBeLessThan(320);
+  expect(board.width).toBeCloseTo(bounds.width, 0);
+  expect(board.height).toBeCloseTo(bounds.height, 0);
+
+  const empty = await canvas.screenshot();
+  await page.mouse.click(...(await cell(page, 4, 0)));
+  await page.mouse.move(0, 0);
+  await page.locator("#undo").focus();
+  const built = await canvas.screenshot();
+  expect(built.equals(empty)).toBe(false);
+
+  // Keep the pointer outside the map so no hover event can mask a missed redraw.
+  await page.locator("#undo").press("Enter");
+  await expect(page.locator("#left")).toHaveText("80");
+  await expect.poll(async () => (await canvas.screenshot()).equals(empty)).toBe(true);
+  await page.locator("#redo").press("Enter");
+  await expect(page.locator("#left")).toHaveText("79");
+  await expect.poll(async () => (await canvas.screenshot()).equals(built)).toBe(true);
+});
+
 test("keyboard and dialogs preserve the draft, seed and album independently", async ({ page }) => {
   await open(page);
   await page.locator(".simpludify").focus();

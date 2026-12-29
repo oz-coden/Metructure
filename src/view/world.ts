@@ -135,7 +135,7 @@ function makeBoard(scene: SceneContext, controls: Controls) {
 
 export async function createWorld(parent: HTMLElement, controls: Controls) {
   const game = new Game<"map">({
-    renderMode: RenderMode.OnDemand,
+    renderMode: RenderMode.EventDriven,
     parent,
     aspect: Aspect.Fit,
     resolution: { width: size, height: size },
@@ -146,10 +146,9 @@ export async function createWorld(parent: HTMLElement, controls: Controls) {
   surface.setAttribute("aria-label", "街のマップ。矢印キーでマスを選び、Enter で配置します。");
   surface.setAttribute("role", "application");
   surface.setAttribute("aria-describedby", "details");
-  let draw!: ReturnType<typeof makeBoard>;
+  let updateBoard!: ReturnType<typeof makeBoard>;
   game.scene("map", (scene) => {
-    draw = makeBoard(scene, controls);
-    window.addEventListener("pageshow", () => game.requestRender(), { signal: scene.signal });
+    updateBoard = makeBoard(scene, controls);
     surface.addEventListener(
       "pointerleave",
       (e) => {
@@ -164,5 +163,13 @@ export async function createWorld(parent: HTMLElement, controls: Controls) {
     game.dispose();
     throw error;
   }
-  return { draw, surface, dispose: () => game.dispose() };
+  return {
+    surface,
+    draw(city: City, plan?: Preview) {
+      updateBoard(city, plan);
+      // The palette, history and album can change the board outside the game surface.
+      game.requestRender();
+    },
+    dispose: () => game.dispose(),
+  };
 }
