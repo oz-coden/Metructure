@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const read = (file) => readFileSync(file, "utf8");
@@ -18,4 +18,4 @@ for (const [path, info] of Object.entries(lock.packages)) {
     throw new Error("Missing notice for " + name);
   sections.push(`## ${name}@${version}\n\n${notices.join("\n\n")}`);
 }
-writeFileSync("dist/THIRD-PARTY-NOTICES.txt", sections.sort().join("\n\n") + "\n");
+export const notices = sections.sort().join("\n\n") + "\n";

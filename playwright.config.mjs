@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const basePath = "/Metructure/";
+const basePath = "/metructure/";
 const baseURL = "http://127.0.0.1:4173" + basePath;
 export default defineConfig({
   testDir: "e2e",

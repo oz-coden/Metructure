@@ -41,7 +41,9 @@ function guide() {
       .join("")}</dl>
     <h3>キーボード</h3>
     <p>1〜7 で建物、0 で撤去を選択。マップにフォーカスして矢印キーで移動、Enter またはスペースで配置します。Ctrl / ⌘ + Z で取り消し、Shift を加えてやり直し。R でマップ設定を開きます。</p>
-    <p>作業中の街とアルバムはこのブラウザ内に保存されます。取り消し履歴はページを閉じるまで有効です。</p>`,
+    <p>作業中の街とアルバムはこのブラウザ内に保存されます。取り消し履歴はページを閉じるまで有効です。</p>
+    <h3>Simpludify での実装</h3>
+    <p><a href="https://github.com/oz-coden/Metructure" target="_blank" rel="noopener noreferrer">ソースコード</a>から、盤面の描画や<a href="https://github.com/oz-coden/Metructure/blob/main/src/game/balance.ts" target="_blank" rel="noopener noreferrer">得点の計算ルール</a>を確認できます。</p>`,
   );
 }
 

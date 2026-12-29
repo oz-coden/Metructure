@@ -10,7 +10,7 @@
     "dev": "vite",
     "check": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
-    "build": "npm run check && vite build && node scripts/notices.mjs",
+    "build": "npm run check && node scripts/build.mjs",
     "preview": "vite preview",
     "test:browser": "playwright test"
   },

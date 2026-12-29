@@ -2,7 +2,9 @@
 
 Metructure は、10×10 のマップに小さな街をつくるブラウザ向けパズルです。道路と地下鉄で離れた建物をつなぎ、配置を試しながら街を育てます。時間制限はありません。気に入った時点で、街に名前を付けてアルバムに残せます。
 
-[ブラウザで遊ぶ](https://github.oz-coden.com/Metructure/)
+[ブラウザで遊ぶ](https://play.oz-coden.com/metructure/) · [採点表](src/game/balance.ts) · [Simpludify での実装](#実装と検証)
+
+住宅1軒で何億点出せるでしょうか。住宅から道路や駅を通して商業やオフィスにつなぐと、1棟につき住宅の得点が2倍になります。「新しいマップ」で `3813551060` を指定すると、同じ地形と80枚の手札でスコアを比べられます。
 
 ## 起動
 
@@ -80,12 +82,10 @@ npm run test:browser
 npm run preview
 ```
 
-`npm run build` は型検査を実行し、配布用の静的ファイルと依存パッケージのライセンス表示を `dist/` に出力します。ブラウザテストはこのビルドを使います。インストール済みの Chromium を使う場合は `CHROMIUM_PATH` に実行ファイルのパスを設定できます。
+`npm run build` は型検査後にゲーム本体、スタイル、画像、依存パッケージのライセンス表示を `dist/index.html` にまとめます。ブラウザテストはこの HTML を `/metructure/` で開きます。インストール済みの Chromium を使う場合は `CHROMIUM_PATH` に実行ファイルのパスを設定できます。
 
-## GitHub Pages
+## Play への配布
 
-[Pages ワークフロー](.github/workflows/pages.yml) は、`main` 向けのプルリクエストと `main` の更新時に、単体テスト、ビルド、Chromium での操作テストを実行します。公開は `main` で全テストが通ったときだけ行い、`dist/` のみを配信します。手動で再配信する場合は Actions で「Test and publish Metructure」を選び、`main` を指定して実行します。
-
-Pages の公開元は GitHub Actions を使います。Vite は相対パスでビルドし、ブラウザテストでは配信先と同じ `/Metructure/` にマウントして確認します。
+[CI](.github/workflows/ci.yml) では単体テスト、ビルド、Chromium での操作を検証します。配信は [oz-coden Play](https://github.com/oz-coden/play.oz-coden.com) で管理します。更新時は検証済みの `dist/index.html` を Play の `releases/metructure/runner.html` にコピーして、配布元のコミットを記録します。Play 側でも `npm test` を実行し、ゲーム一覧から起動して配置、取り消し、再読み込み後の復元を確認します。
 
 [Racket 版のソース](https://github.com/oz-coden/Metructure/tree/archive/racket-prototype) は `archive/racket-prototype` ブランチに保存しています。
