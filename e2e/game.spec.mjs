@@ -182,19 +182,21 @@ test("awards ignore previews, survive undo and reload, and recognize an existing
   await open(page);
   const count = page.locator("#award-count");
   await page.mouse.move(...(await cell(page, 4, 0)));
-  await expect(count).toHaveText("0 / 18");
+  await expect(count).toHaveText("0 / 19");
   await page.mouse.click(...(await cell(page, 4, 0)));
-  await expect(count).toHaveText("1 / 18");
+  await expect(count).toHaveText("1 / 19");
   await expect(page.locator("#notice")).toContainText("街のはじまり");
   await page.locator("#undo").click();
   await expect(page.locator("#score")).toHaveText("0");
   await page.reload();
-  await expect(count).toHaveText("1 / 18");
+  await expect(count).toHaveText("1 / 19");
   await page.locator("#awards").click();
-  await expect(page.locator("#award-list li")).toHaveCount(18);
+  await expect(page.locator("#award-list li")).toHaveCount(19);
   await expect(page.locator("#award-list li.unlocked")).toHaveCount(1);
   await expect(page.locator("#award-list li").filter({ hasText: "？？？" })).toHaveCount(3);
   await page.keyboard.press("Escape");
+  // A previously unlocked billion-point city keeps its award under the new name.
+  await page.evaluate(() => localStorage.setItem("metructure.v1.award.billion", "1"));
   const saved = place(first, 5, "park");
   await page.evaluate(
     (entry) => localStorage.setItem("metructure.v1.album", JSON.stringify([entry])),
@@ -207,13 +209,15 @@ test("awards ignore previews, survive undo and reload, and recognize an existing
     },
   );
   await page.reload();
-  await expect(count).toHaveText("3 / 18");
+  await expect(count).toHaveText("4 / 19");
   await page.locator("#awards").click();
   await expect(page.locator("#award-list .unlocked")).toHaveText([
     /街のはじまり/,
     /窓から公園/,
     /街の絵はがき/,
+    /ビリオンシティ/,
   ]);
+  await expect(page.locator("#award-list li:not(.unlocked)")).toContainText([/トリリオンシティ/]);
 });
 
 test("theme follows the device, manual settings persist, and a backup restores after confirmation", async ({

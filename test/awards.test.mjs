@@ -44,17 +44,32 @@ test("direct, road and subway destinations are distinct; a road on a river is a 
   assert(!ids(add(start, "road", 69, 68, 59, 79, 70)).includes("crossing"));
 });
 
-test("all 18 achievements are reachable on legal boards without changing scoring rules", () => {
+test("billion and trillion use independent, inclusive city score thresholds", () => {
+  const score = evaluate(start.cells);
+  for (const [id, name, threshold] of [
+    ["billion", "ビリオンシティ", 1_000_000_000n],
+    ["trillion", "トリリオンシティ", 1_000_000_000_000n],
+  ]) {
+    const matches = (total) => earned(start, { ...score, total }).find((a) => a.id === id);
+    assert.equal(matches(threshold - 1n), undefined);
+    assert.equal(matches(threshold).name, name);
+    assert.equal(matches(threshold).key, "metructure.v1.award." + id);
+    assert(matches(threshold + 1n));
+  }
+});
+
+test("all 19 achievements are reachable on legal boards without changing scoring rules", () => {
   const results = new Set();
   function check(city, saved = false) {
     const restored = restore(pack(city));
     assert.deepEqual(restored, city);
     for (const entry of earned(restored, undefined, saved)) results.add(entry.id);
   }
-  let city = add(start, "metro", 75, 22);
+  // Map 38 supplies 10 shops and 19 offices, all reachable from one house.
+  let city = add(createCity(38), "metro", 75, 22);
   check(city);
   city = add(add(city, "home", 76), "park", 66);
-  city = add(city, "road", 65, 67, 85, 87, 11, 13, 31, 33);
+  city = add(city, "road", 65, 67, 85, 11, 13, 31, 33);
   // Fill every reachable plot around the two stations with shops and offices.
   for (const i of network(city.cells)(76)) {
     if (city.land[i] === "grass" && !city.cells[i] && city.stock.shop + city.stock.office) {
@@ -62,7 +77,10 @@ test("all 18 achievements are reachable on legal boards without changing scoring
     }
   }
   check(city, true);
-  assert(evaluate(city.cells).lots[76].points >= 100_000_000n);
+  const score = evaluate(city.cells);
+  assert(score.lots[76].points >= 100_000_000n);
+  assert(score.total >= 1_000_000_000_000n);
+  check(add(start, "road", 6));
   check(add(add(start, "park", 76), "home", ...adjacent[76]));
   city = add(start, "road", 76, 75, 77, 66, 86);
   for (const i of indices) {
@@ -74,9 +92,9 @@ test("all 18 achievements are reachable on legal boards without changing scoring
       );
   }
   check(city);
-  assert.equal(awards.length, 18);
+  assert.equal(awards.length, 19);
   assert.equal(awardIndex.flatMap((g) => g[1]).filter((row) => row[3]).length, 3);
-  assert.equal(new Set(awards.map((a) => a.key)).size, 18);
+  assert.equal(new Set(awards.map((a) => a.key)).size, 19);
   assert.deepEqual(results, new Set(awards.map((a) => a.id)));
 });
 
