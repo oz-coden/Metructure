@@ -100,7 +100,18 @@ export const groups = [
       award("penthouse", "億ション", "住宅1軒で1億点以上を獲得する", (f) =>
         f.homes.some((h) => h.points >= 100_000_000n),
       ),
-      award("billion", "桁違いの街", "街のスコアが10億点に届く", (f) => f.total >= 1_000_000_000n),
+      award(
+        "billion",
+        "ビリオンシティ",
+        "街のスコアが10億点に届く",
+        (f) => f.total >= 1_000_000_000n,
+      ),
+      award(
+        "trillion",
+        "トリリオンシティ",
+        "街のスコアが1兆点に届く",
+        (f) => f.total >= 1_000_000_000_000n,
+      ),
     ],
   },
   {
