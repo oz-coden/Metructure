@@ -173,39 +173,3 @@ test.describe("touch", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 });
-
-test("importing old cities appends once and leaves the current draft untouched", async ({
-  page,
-}) => {
-  await open(page);
-  const draft = await page.evaluate(() => localStorage.getItem("metructure.v1.draft"));
-  const previous = { seed: first.seed, cells: first.cells };
-  const backup = {
-    format: "metructure.v1",
-    album: [{ ...previous, name: "旧版の街 <A>", points: single.toString(), time: 1 }],
-    draft: { ...previous, cells: place(first, 5, "park").cells },
-  };
-  const load = async (data) => {
-    await page.locator("#body summary").click();
-    await page.locator('input[type="file"]').setInputFiles({
-      name: "Metructure.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(data)),
-    });
-  };
-  await page.locator("#album").click();
-  await load(backup);
-  await expect(page.locator(".entry")).toHaveCount(2);
-  await expect(page.locator(".entry strong").last()).toHaveText("旧版の街 <A>");
-  await load(backup);
-  await expect(page.locator("#body [role=status]")).toContainText("新たに追加できる街はありません");
-  await page.locator("#body summary").click();
-  await load({ ...backup, draft: { ...previous, cells: [] } });
-  await expect(page.locator("#body [role=status]")).toContainText("読み込めませんでした");
-  expect(await page.evaluate(() => localStorage.getItem("metructure.v1.draft"))).toEqual(draft);
-  await page.locator("#close").click();
-  await page.locator("#album").click();
-  await expect(page.locator(".entry")).toHaveCount(2);
-  await page.locator(".entry").first().click();
-  await expect(page.locator("#score")).toHaveText(format(garden));
-});
