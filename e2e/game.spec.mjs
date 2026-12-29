@@ -126,7 +126,9 @@ test("keyboard and dialogs preserve the draft, seed and album independently", as
   await expect(page.locator("#left")).toHaveText("80");
 });
 
-test("resizing preserves corner picking and dragging across cells does not place a tile", async ({ page }) => {
+test("resizing preserves corner picking and dragging across cells does not place a tile", async ({
+  page,
+}) => {
   await open(page);
   await page.setViewportSize({ width: 900, height: 720 });
   await page.locator("#world canvas").scrollIntoViewIfNeeded();
@@ -172,4 +174,120 @@ test.describe("touch", () => {
     await expect(page.locator("#float")).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
+});
+
+test("awards ignore previews, survive undo and reload, and recognize an existing album", async ({
+  page,
+}) => {
+  await open(page);
+  const count = page.locator("#award-count");
+  await page.mouse.move(...(await cell(page, 4, 0)));
+  await expect(count).toHaveText("0 / 18");
+  await page.mouse.click(...(await cell(page, 4, 0)));
+  await expect(count).toHaveText("1 / 18");
+  await expect(page.locator("#notice")).toContainText("街のはじまり");
+  await page.locator("#undo").click();
+  await expect(page.locator("#score")).toHaveText("0");
+  await page.reload();
+  await expect(count).toHaveText("1 / 18");
+  await page.locator("#awards").click();
+  await expect(page.locator("#award-list li")).toHaveCount(18);
+  await expect(page.locator("#award-list li.unlocked")).toHaveCount(1);
+  await expect(page.locator("#award-list li").filter({ hasText: "？？？" })).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  const saved = place(first, 5, "park");
+  await page.evaluate(
+    (entry) => localStorage.setItem("metructure.v1.album", JSON.stringify([entry])),
+    {
+      seed: saved.seed,
+      cells: saved.cells,
+      name: "公園",
+      time: 12345678,
+      points: "10000000000000",
+    },
+  );
+  await page.reload();
+  await expect(count).toHaveText("3 / 18");
+  await page.locator("#awards").click();
+  await expect(page.locator("#award-list .unlocked")).toHaveText([
+    /街のはじまり/,
+    /窓から公園/,
+    /街の絵はがき/,
+  ]);
+});
+
+test("theme follows the device, manual settings persist, and a backup restores after confirmation", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page);
+  await page.mouse.click(...(await cell(page, 4, 0)));
+  await page.mouse.move(1, 1);
+  const board = page.locator("#world canvas");
+  const before = await board.screenshot();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect
+    .poll(async () => (await board.screenshot()).equals(before), { timeout: 20000 })
+    .toBe(false);
+  await page.locator("#settings").click();
+  await page.locator("#theme").selectOption("light");
+  await page.locator("#alerts").uncheck();
+  await page.keyboard.press("r");
+  await expect(page.locator("#modal")).toBeHidden();
+  await page.locator("#dataPrefsTab").click();
+  const download = page.waitForEvent("download");
+  await page.locator("#backupOut").click();
+  const path = await (await download).path();
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.locator("#reset").click();
+  await page.locator("#map-id").fill("42");
+  await page.locator("#modal [type=submit]").click();
+  await page.locator("#settings").click();
+  await expect(page.locator("#alerts")).not.toBeChecked();
+  await page.locator("#theme").selectOption("dark");
+  await page.locator("#dataPrefsTab").click();
+  const file = page.locator("#backupFile");
+  await file.setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await expect(page.locator("#backupStatus")).toContainText("読み込めません");
+  await expect(page.locator("#restore")).toBeHidden();
+  await file.setInputFiles(path);
+  await expect(page.locator("#restore")).toBeVisible();
+  await expect(page.locator("#number")).toHaveText("#42");
+  await page.locator("#restore").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.locator("#close-settings").click();
+  await expect(page.locator("#score")).toHaveText(format(single));
+  await expect(page.locator("#number")).toHaveText("#4817");
+  await page.locator("#undo").click();
+  await expect(page.locator("#number")).toHaveText("#42");
+});
+
+test("fullscreen fallback respects dialogs, keyboard dismissal and landscape layout", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Element.prototype.requestFullscreen = () => Promise.reject(new TypeError("Unavailable"));
+  });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page);
+  const button = page.locator("#fullscreen");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveClass(/wide/);
+  await page.locator("#settings").click();
+  await page.keyboard.press("Escape");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#finish")).toBeInViewport({ ratio: 0.95 });
+  await expect(page.locator("#world")).toBeInViewport({ ratio: 0.99 });
+  await page.mouse.click(...(await cell(page, 4, 0)));
+  await expect(page.locator("#score")).toHaveText(format(single));
 });

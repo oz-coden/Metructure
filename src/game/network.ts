@@ -2,7 +2,7 @@ import { adjacent, indices, type Layout } from "./board.ts";
 
 // The initial neighbours can extend reach by one road. A second road in
 // that extension is reachable, but does not start a flood fill.
-function localReach(cells: Layout, origin: number) {
+export function localReach(cells: Layout, origin: number) {
   const near = adjacent[origin]!;
   const reached = new Set(near);
   for (const cell of near) {

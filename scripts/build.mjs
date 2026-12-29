@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { build } from "vite";
+import { awardIndex } from "../src/game/awards.ts";
 import { notices } from "./notices.mjs";
 
 // Play serves the game as a single, independently hosted runner.html.
@@ -30,6 +31,9 @@ const html = take("index.html")
   .replace(
     "</body>",
     () =>
+      '<script type="application/json" id="metructure-awards">' +
+      JSON.stringify(awardIndex).replaceAll("<", "\\u003c") +
+      "</script>\n" +
       '<pre hidden id="third-party-notices">' +
       notices.replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
       "</pre>\n</body>",

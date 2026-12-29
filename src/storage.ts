@@ -31,5 +31,9 @@ export function readAlbum(): Entry[] {
 export function record(city: City, name: string, total: bigint) {
   const entry = { ...pack(city), name, points: total.toString(), time: Date.now() };
   if (!isEntry(entry)) throw new Error("Invalid entry");
-  localStorage.setItem(ALBUM, JSON.stringify([entry, ...readAlbum()]));
+  writeAlbum([entry, ...readAlbum()]);
+}
+
+export function writeAlbum(entries: Entry[]) {
+  localStorage.setItem(ALBUM, JSON.stringify(entries));
 }

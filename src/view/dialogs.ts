@@ -1,6 +1,7 @@
 import { buildings, counts, createCity, HAND_SIZE, remaining, type City } from "../game/board.ts";
 import { activeRules } from "../game/balance.ts";
 import { labels, formula } from "./scoring.ts";
+import type { trackAwards } from "./awards.ts";
 import { evaluate } from "../game/score.ts";
 import { restore } from "../game/save.ts";
 import { readAlbum, record } from "../storage.ts";
@@ -18,6 +19,7 @@ function open(title: string, html: string) {
   get("#heading").textContent = title;
   body.innerHTML = html;
   modal.showModal();
+  modal.scrollTop = 0;
 }
 
 function guide() {
@@ -26,7 +28,7 @@ function guide() {
     `
     <p>手札から建物を選んで、好きなマスに置きましょう。残り枚数に関係なく、気に入った街はいつでもアルバムに残せます。</p>
     <h3>置く前に確かめる</h3>
-    <p>マウスを合わせると街全体の得点の変化がわかります。クリックで配置。タッチ操作ではタップで下見して、同じマスをもう一度タップすると配置できます。</p>
+    <p>マウスを合わせると街全体の得点の変化がわかります。クリックで配置。タッチ操作ではタップで下見して、同じマスをもう一度タップすると配置できます。「設定」の「操作」で下見をオフにすると、1回で配置します。</p>
     <p>山には置けません。川には道路だけ置けます。建物を重ねると、元の建物は手札に戻ります。撤去や入れ替えでつながりが変わると、街の得点も変わります。</p>
     <h3>道路と地下鉄</h3>
     <p>斜めを含む周囲8マスと、隣の道路を1マス挟んだ先がつながります。この範囲に駅があれば、範囲外の駅の周囲と、そこから道路を1マス挟んだ先にも届きます。同じ建物は1回だけ数えます。</p>
@@ -39,6 +41,8 @@ function guide() {
         return `<dt>${labels[type]} ${rule.base}点</dt><dd>${formula(rule)}</dd>`;
       })
       .join("")}</dl>
+    <h3>実績と表示</h3>
+    <p>トロフィーから獲得した実績と条件を確認できます。配置を取り消しても、獲得した実績は残ります。右上の四隅のボタンで全画面、スライダーのボタンで設定を開きます。</p>
     <h3>キーボード</h3>
     <p>1〜7 で建物、0 で撤去を選択。マップにフォーカスして矢印キーで移動、Enter またはスペースで配置します。Ctrl / ⌘ + Z で取り消し、Shift を加えてやり直し。R でマップ設定を開きます。</p>
     <p>作業中の街とアルバムはこのブラウザ内に保存されます。取り消し履歴はページを閉じるまで有効です。</p>
@@ -71,7 +75,7 @@ function mapSettings(seed: number, replace: (city: City) => void) {
   };
 }
 
-function complete(city: City) {
+function complete(city: City, awards: ReturnType<typeof trackAwards>) {
   const used = counts(city.cells);
   const score = evaluate(city.cells);
   const name = "街 #" + city.seed;
@@ -98,6 +102,7 @@ function complete(city: City) {
       record(city, get<HTMLInputElement>("#city-name").value.trim() || name, score.total);
       modal.close();
       notify("街をアルバムに記録しました");
+      awards.check(city, score, true);
     } catch {
       get(".error").textContent =
         "記録できませんでした。ブラウザの保存設定と空き容量を確認してください。";
@@ -135,12 +140,20 @@ function album(replace: (city: City) => void) {
   }
 }
 
-export function dialogs(current: () => City, replace: (city: City) => void) {
+export function dialogs(
+  current: () => City,
+  replace: (city: City) => void,
+  awards: ReturnType<typeof trackAwards>,
+) {
   const reset = () => mapSettings(current().seed, replace);
   get("#close").onclick = () => modal.close();
   get("#guide").onclick = guide;
   get("#album").onclick = () => album(replace);
-  get("#finish").onclick = () => complete(current());
-  get("#seed").onclick = get("#reset").onclick = reset;
-  return { reset, isOpen: () => modal.open };
+  get("#finish").onclick = () => complete(current(), awards);
+  get("#awards").onclick = () => {
+    open("実績", '<div id="award-list"></div>');
+    awards.displayList();
+  };
+  get("#reset").onclick = reset;
+  return { reset };
 }

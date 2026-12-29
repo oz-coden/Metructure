@@ -11,7 +11,13 @@ const message = {
   unchanged: "",
 };
 
-export function describe(tool: Tool, plan?: Preview, touch = false, done = false) {
+export function describe(
+  tool: Tool,
+  plan?: Preview,
+  touch = false,
+  done = false,
+  showPoints = true,
+) {
   const subject = get("#subject");
   const hint = get("#hint");
   const change = get("#change");
@@ -49,7 +55,7 @@ export function describe(tool: Tool, plan?: Preview, touch = false, done = false
     !reason ? `周囲 ${signed(elsewhere)}` : "",
   ].filter(Boolean);
   hint.textContent = effect.join("　");
-  if (!reason && !done) {
+  if (!reason && !done && (touch || showPoints)) {
     popup.hidden = false;
     popup.textContent = touch ? "もう一度タップで確定" : amount;
     popup.style.left = `${Math.max(24, Math.min(76, (col + 0.5) * 10))}%`;
